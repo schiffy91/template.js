@@ -6,6 +6,9 @@
 	"license": "MIT",
 	"repository": "alexanderschiffhauer/template.js",
 	"main": "template.js",
+	"scripts": {
+		"test": "node --test"
+	},
 	"keywords": [
 	  "template",
 	  "npm",

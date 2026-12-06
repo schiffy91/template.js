@@ -2,7 +2,7 @@
 template.js is a compile-time templating framework for websites. It can share HTML (e.g. headers and footers) across files; it can also use generated output from JavaScript.
 
 ## Usage
-Templates are included using their filename enclosed in brackets (e.g. `[FILENAME.EXTENSION]`).
+Templates are included using their filename enclosed in brackets (e.g. `[FILENAME.EXTENSION]`). JavaScript templates can also take optional parameters separated by spaces (e.g. `[FILENAME.js arg1 "arg 2"]`).
 
 To compile `index.template.html` into `index.html` simply use node: `node template.js index.template.html index.html`
 
@@ -72,12 +72,12 @@ This file is static HTML that can be included in any of your website's pages. Re
 ```
 
 ### images.js
-This file is JavaScript that will be evaluated each time it's included. All JavaScript templates can consume an optional parameter, `currentPath`. Support for custom parameters is planned.
+This file is JavaScript that is evaluated each time it is included. Every JavaScript template receives `currentPath` as its first argument, followed by any optional parameters passed in the template tag (for example `[images.js img/ 3]` or `[images.js "gallery photos"]`).
 ```
-exports.main = function(currentPath) {
+exports.main = function(currentPath, directory = "img/") {
 	let fs = require("fs");
 	var html = [];
-	fs.readdirSync("img/").forEach(file => { html.push(`<img src="img/${file.toString()}/>`) });
+	fs.readdirSync(directory).forEach(file => { html.push(`<img src="${directory}${file.toString()}"/>`) });
 	return html.join('\n');
 }
 ```
