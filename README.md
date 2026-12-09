@@ -1,97 +1,88 @@
 # template.js
-template.js is a compile-time templating framework for websites. It can share HTML (e.g. headers and footers) across files; it can also use generated output from JavaScript.
+
+A zero-dependency compile-time HTML templating tool for Node.js that expands recursive HTML includes and parameterized JavaScript modules.
+
+Everything lives in one file (`template.js`) using only Node.js built-in `fs` and `path`. It runs on macOS, Linux, and Windows anywhere Node.js is installed.
 
 ## Usage
-Templates are included using their filename enclosed in brackets (e.g. `[FILENAME.EXTENSION]`). JavaScript templates can also take optional parameters separated by spaces (e.g. `[FILENAME.js arg1 "arg 2"]`).
 
-To compile `index.template.html` into `index.html` simply use node: `node template.js index.template.html index.html`
+```sh
+node template.js index.template.html index.html
+```
+
+## Directive syntax
+
+Place a path relative to the current template inside square brackets:
+
+- `[header.html]` includes another `.html` file and compiles it recursively.
+- `[images.js]` loads a CommonJS `.js` module with `require()` and calls `exports.main(currentPath, ...params)`, where `currentPath` is the module's directory with a trailing `/`.
+- `[images.js img/ 3]` or `[card.js "Summer Trip" 'July 2026']` passes optional space-separated parameters to `.js` templates, supporting single quotes, double quotes, and backslash escapes.
+- `\[header.html]` escapes a literal bracket. Bracket text that does not resolve to an existing file is left untouched.
 
 ## Example
 
-### index.template.html
-This file will be compiled into `index.html` and includes two templates: `header.html` and `images.js`:
+`index.template.html`:
 
-```
+```html
 [header.html]
 <body>
-	[images.js]
+  [images.js img/]
 </body>
 ```
 
-### header.html
-This file is static HTML that can be included in any of your website's pages. Recursive templates are supported.
-```
-<!DOCTYPE html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:fb="http://ogp.me/ns/fb#">
+`header.html`:
+
+```html
+<!doctype html>
+<html lang="en">
 <head>
-	<!-- Metadata
-	–––––––––––––––––––––––––––––––––––––––––––––––––– -->
-	<meta charset="utf-8">
-	<title>Alexander Schiffhauer</title>
-	<meta name="description" content="art &amp; tech">
-	<meta name="author" content="Alexander Schiffhauer">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta property="og:image" content="img/signature/signature-wide.png" />
-
-	<!-- Font
-	–––––––––––––––––––––––––––––––––––––––––––––––––– -->
-	<link href="https://fonts.googleapis.com/css?family=Libre+Barcode+39+Extended+Text" rel="stylesheet"/>
-
-	<!-- CSS
-	–––––––––––––––––––––––––––––––––––––––––––––––––– -->
-	<link rel="stylesheet" href="css/style.css">
-
-	<!-- JS
-	–––––––––––––––––––––––––––––––––––––––––––––––––– -->
-	<script src="js/shuffle.js"></script>
-	<script src="js/lazy.js"></script>
-	<script src="js/lightbox.js"></script>
-	<script src="https://polyfill.io/v2/polyfill.min.js?features=IntersectionObserver"></script>
-
-	<!-- Google Analytics -->
-	<script async src="https://www.googletagmanager.com/gtag/js?id=UA-118264170-1"></script>
-	<script>
-		window.dataLayer = window.dataLayer || [];
-		function gtag(){dataLayer.push(arguments);}
-		gtag("js", new Date());
-		gtag("config", "UA-118264170-1");
-	</script>
-
-	<!-- Favicon
-	–––––––––––––––––––––––––––––––––––––––––––––––––– -->
-	<link rel="apple-touch-icon" sizes="180x180" href="img/favicon/apple-touch-icon.png">
-	<link rel="icon" type="image/png" sizes="32x32" href="img/favicon/favicon-32x32.png">
-	<link rel="icon" type="image/png" sizes="16x16" href="img/favicon/favicon-16x16.png">
-	<link rel="manifest" href="img/favicon/site.webmanifest">
-	<link rel="mask-icon" href="img/favicon/safari-pinned-tab.svg" color="#5bbad5">
-	<link rel="shortcut icon" href="img/favicon/favicon.ico">
-	<meta name="msapplication-TileColor" content="#da532c">
-	<meta name="msapplication-config" content="img/favicon/browserconfig.xml">
-	<meta name="theme-color" content="#ffffff">
+  <meta charset="utf-8">
+  <title>Gallery</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 ```
 
-### images.js
-This file is JavaScript that is evaluated each time it is included. Every JavaScript template receives `currentPath` as its first argument, followed by any optional parameters passed in the template tag (for example `[images.js img/ 3]` or `[images.js "gallery photos"]`).
-```
+`images.js`:
+
+```js
+const fs = require("fs");
+const path = require("path");
+
 exports.main = function(currentPath, directory = "img/") {
-	let fs = require("fs");
-	var html = [];
-	fs.readdirSync(directory).forEach(file => { html.push(`<img src="${directory}${file.toString()}"/>`) });
-	return html.join('\n');
-}
+  return fs
+    .readdirSync(path.join(currentPath, directory))
+    .map(file => `<img src="${directory}${file}"/>`)
+    .join("\n");
+};
 ```
 
-### index.html
-The final result
-```
-<!DOCTYPE html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:fb="http://ogp.me/ns/fb#">
-<head>...</head>
+Compiled `index.html`:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Gallery</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
 <body>
-	<img src="image_01.jpg"/>
-	<img src="image_02.jpg"/>
-	<img src="image_03.jpg"/>
+  <img src="img/image_01.jpg"/>
+  <img src="img/image_02.jpg"/>
 </body>
+```
 
+## Programmatic API and tests
+
+`template.js` also exports `compile(inputPath)` and `tokenize(text)`:
+
+```js
+const { compile } = require("./template.js");
+const html = compile("index.template.html");
+```
+
+Run the built-in `node:test` suite with:
+
+```sh
+npm test
 ```
